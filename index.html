@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipment Tracking Extractor Pro</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 30px;
+        }
+
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-section.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .upload-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .upload-section p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .btn-copy {
+            background: #28a745;
+        }
+
+        .preview-section {
+            display: none;
+            margin-bottom: 30px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            margin: 20px 0;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-steps {
+            text-align: left;
+            max-width: 400px;
+            margin: 20px auto;
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .loading-step {
+            padding: 8px 0;
+            color: #666;
+        }
+
+        .loading-step.active {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .loading-step.complete {
+            color: #28a745;
+        }
+
+        .loading-step.complete::before {
+            content: "✓ ";
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .info-card {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .info-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #555;
+        }
+
+        .info-value {
+            color: #333;
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+        }
+
+        .message-box {
+            background: #fff;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .message-text {
+            font-size: 15px;
+            line-height: 1.6;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .actions {
+            text-align: center;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .courier-select {
+            margin: 20px 0;
+        }
+
+        .courier-select label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .courier-select select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .debug-section {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .debug-section h4 {
+            margin-bottom: 10px;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .upload-section {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📦 Shipment Tracking Extractor Pro</h1>
+            <p>Enhanced barcode & OCR detection with multiple extraction methods</p>
+        </div>
+
+        <div class="content">
+            <!-- Upload Section -->
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-icon">📤</div>
+                <h3>Upload Shipping Label</h3>
+                <p>Click to browse or drag and drop an image/PDF of your shipping label</p>
+                <input type="file" id="fileInput" accept="image/*,application/pdf">
+            </div>
+
+            <!-- Preview Section -->
+            <div class="preview-section" id="previewSection">
+                <h3>Uploaded Image:</h3>
+                <img id="previewImage" class="preview-image" alt="Preview">
+            </div>
+
+            <!-- Loading Section -->
+            <div class="loading" id="loadingSection">
+                <div class="spinner"></div>
+                <div class="loading-steps" id="loadingSteps">
+                    <div class="loading-step" id="step1">Preprocessing image...</div>
+                    <div class="loading-step" id="step2">Scanning barcodes (Method 1: ZXing)...</div>
+                    <div class="loading-step" id="step3">Scanning barcodes (Method 2: Quagga2)...</div>
+                    <div class="loading-step" id="step4">Extracting text with OCR...</div>
+                    <div class="loading-step" id="step5">Detecting courier agency...</div>
+                    <div class="loading-step" id="step6">Parsing tracking number...</div>
+                </div>
+            </div>
+
+            <!-- Alerts -->
+            <div class="alert alert-success" id="successAlert"></div>
+            <div class="alert alert-error" id="errorAlert"></div>
+            <div class="alert alert-warning" id="warningAlert"></div>
+
+            <!-- Results Section -->
+            <div class="results-section" id="resultsSection">
+                <div class="info-card">
+                    <h3>📋 Extracted Information</h3>
+                    <div class="info-row">
+                        <span class="info-label">Tracking/Docket Number:</span>
+                        <span class="info-value" id="docketNumber">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Detected Courier:</span>
+                        <span class="info-value" id="detectedCourier">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Tracking URL:</span>
+                        <span class="info-value" id="trackingUrl">-</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Detection Method:</span>
+                        <span class="info-value" id="detectionMethod">-</span>
+                    </div>
+                </div>
+
+                <!-- Manual Courier Selection -->
+                <div class="courier-select">
+                    <label for="courierDropdown">Change Courier (if detection is incorrect):</label>
+                    <select id="courierDropdown">
+                        <option value="bluedart">Blue Dart</option>
+                        <option value="delhivery">Delhivery</option>
+                        <option value="dtdc">DTDC</option>
+                        <option value="indiapost">India Post</option>
+                        <option value="ekart">Ekart</option>
+                        <option value="ecom">Ecom Express</option>
+                        <option value="xpressbees">XpressBees</option>
+                        <option value="shadowfax">Shadowfax</option>
+                        <option value="fedex">FedEx</option>
+                        <option value="dhl">DHL</option>
+                        <option value="ups">UPS</option>
+                        <option value="usps">USPS</option>
+                    </select>
+                </div>
+
+                <!-- Generated Message -->
+                <div class="info-card">
+                    <h3>💬 Customer Notification Message</h3>
+                    <div class="message-box">
+                        <div class="message-text" id="generatedMessage"></div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="actions">
+                    <button class="btn btn-copy" id="copyBtn">📋 Copy Message</button>
+                    <button class="btn btn-secondary" id="resetBtn">🔄 Process Another Label</button>
+                </div>
+
+                <!-- Debug Info -->
+                <div class="debug-section" id="debugSection">
+                    <h4>Debug Information (Raw Extracted Data):</h4>
+                    <div id="debugContent"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@latest/umd/index.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+
+    <script>
+        // Enhanced Courier Database with tracking number patterns
+        const courierDatabase = {
+            'bluedart': {
+                name: 'Blue Dart',
+                patterns: ['bluedart', 'blue dart', 'blu dart'],
+                trackingUrl: 'https://www.bluedart.com/tracking?trackFor=',
+                numberPattern: /\b\d{10,13}\b/,
+                barcodePrefix: null
+            },
+            'delhivery': {
+                name: 'Delhivery',
+                patterns: ['delhivery', 'delhiv'],
+                trackingUrl: 'https://www.delhivery.com/track/package/',
+                numberPattern: /\b[A-Z0-9]{12,20}\b/,
+                barcodePrefix: null
+            },
+            'dtdc': {
+                name: 'DTDC',
+                patterns: ['dtdc', 'dtd courier'],
+                trackingUrl: 'https://www.dtdc.in/tracking.asp?tracking_no=',
+                numberPattern: /\b[A-Z]?\d{10,15}\b/,
+                barcodePrefix: null
+            },
+            'indiapost': {
+                name: 'India Post',
+                patterns: ['india post', 'indiapost', 'indian postal', 'post office', 'speed post'],
+                trackingUrl: 'https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx?consignmentno=',
+                numberPattern: /\b[A-Z]{2}\d{9}[A-Z]{2}\b/,
+                barcodePrefix: null
+            },
+            'ekart': {
+                name: 'Ekart Logistics',
+                patterns: ['ekart', 'e-kart', 'flipkart'],
+                trackingUrl: 'https://ekartlogistics.com/shipmenttrack?awb_no=',
+                numberPattern: /\b[A-Z0-9]{10,16}\b/,
+                barcodePrefix: null
+            },
+            'ecom': {
+                name: 'Ecom Express',
+                patterns: ['ecom', 'ecomexpress', 'ecom express'],
+                trackingUrl: 'https://ecomexpress.in/tracking/?awb_field=',
+                numberPattern: /\b\d{12,15}\b/,
+                barcodePrefix: null
+            },
+            'xpressbees': {
+                name: 'XpressBees',
+                patterns: ['xpressbees', 'xpress bees', 'xpressbee'],
+                trackingUrl: 'https://www.xpressbees.com/shipment/tracking?awbNo=',
+                numberPattern: /\b[A-Z0-9]{10,16}\b/,
+                barcodePrefix: null
+            },
+            'shadowfax': {
+                name: 'Shadowfax',
+                patterns: ['shadowfax', 'shadow fax'],
+                trackingUrl: 'https://shadowfax.in/track?order_id=',
+                numberPattern: /\b[A-Z0-9]{10,20}\b/,
+                barcodePrefix: null
+            },
+            'fedex': {
+                name: 'FedEx',
+                patterns: ['fedex', 'federal express'],
+                trackingUrl: 'https://www.fedex.com/fedextrack/?tracknumbers=',
+                numberPattern: /\b\d{12,15}\b/,
+                barcodePrefix: ['96', '11']
+            },
+            'dhl': {
+                name: 'DHL',
+                patterns: ['dhl', 'dhl express'],
+                trackingUrl: 'https://www.dhl.com/in-en/home/tracking.html?tracking-id=',
+                numberPattern: /\b\d{10,11}\b/,
+                barcodePrefix: null
+            },
+            'ups': {
+                name: 'UPS',
+                patterns: ['ups', 'united parcel'],
+                trackingUrl: 'https://www.ups.com/track?tracknum=',
+                numberPattern: /\b1Z[A-Z0-9]{16}\b/,
+                barcodePrefix: null
+            },
+            'usps': {
+                name: 'USPS',
+                patterns: ['usps', 'united states postal'],
+                trackingUrl: 'https://tools.usps.com/go/TrackConfirmAction?tLabels=',
+                numberPattern: /\b(9[0-9]{21}|[0-9]{20,22})\b/,
+                barcodePrefix: ['42', '92']
+            }
+        };
+
+        // DOM Elements
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const previewSection = document.getElementById('previewSection');
+        const previewImage = document.getElementById('previewImage');
+        const loadingSection = document.getElementById('loadingSection');
+        const resultsSection = document.getElementById('resultsSection');
+        const successAlert = document.getElementById('successAlert');
+        const errorAlert = document.getElementById('errorAlert');
+        const warningAlert = document.getElementById('warningAlert');
+        const docketNumberEl = document.getElementById('docketNumber');
+        const detectedCourierEl = document.getElementById('detectedCourier');
+        const trackingUrlEl = document.getElementById('trackingUrl');
+        const detectionMethodEl = document.getElementById('detectionMethod');
+        const generatedMessageEl = document.getElementById('generatedMessage');
+        const courierDropdown = document.getElementById('courierDropdown');
+        const copyBtn = document.getElementById('copyBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const debugContent = document.getElementById('debugContent');
+
+        let extractedData = {
+            docketNumber: '',
+            courier: 'bluedart',
+            rawText: '',
+            barcodes: [],
+            method: ''
+        };
+
+        // Event Listeners
+        uploadSection.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+        courierDropdown.addEventListener('change', updateMessage);
+        copyBtn.addEventListener('click', copyMessage);
+        resetBtn.addEventListener('click', resetApp);
+
+        // Drag and Drop
+        uploadSection.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+
+        uploadSection.addEventListener('dragleave', () => {
+            uploadSection.classList.remove('dragover');
+        });
+
+        uploadSection.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+
+        function setStep(stepNum, status) {
+            const step = document.getElementById('step' + stepNum);
+            step.classList.remove('active', 'complete');
+            if (status === 'active') {
+                step.classList.add('active');
+            } else if (status === 'complete') {
+                step.classList.add('complete');
+            }
+        }
+
+        async function handleFile(file) {
+            if (!file.type.match('image.*') && file.type !== 'application/pdf') {
+                showError('Please upload an image or PDF file');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                previewSection.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            loadingSection.style.display = 'block';
+            resultsSection.style.display = 'none';
+            hideAlerts();
+
+            try {
+                await processImage(file);
+            } catch (error) {
+                showError('Error processing image: ' + error.message);
+                loadingSection.style.display = 'none';
+            }
+        }
+
+        async function processImage(file) {
+            try {
+                // Step 1: Preprocessing
+                setStep(1, 'active');
+                await sleep(300);
+                setStep(1, 'complete');
+
+                // Step 2: ZXing Barcode Detection
+                setStep(2, 'active');
+                const zxingResult = await detectBarcodeZXing(file);
+                if (zxingResult) extractedData.barcodes.push({method: 'ZXing', code: zxingResult});
+                setStep(2, 'complete');
+
+                // Step 3: Quagga2 Barcode Detection
+                setStep(3, 'active');
+                const quaggaResult = await detectBarcodeQuagga(file);
+                if (quaggaResult) extractedData.barcodes.push({method: 'Quagga2', code: quaggaResult});
+                setStep(3, 'complete');
+
+                // Step 4: OCR Text Extraction
+                setStep(4, 'active');
+                const ocrText = await extractTextOCR(file);
+                extractedData.rawText = ocrText;
+                setStep(4, 'complete');
+
+                // Step 5: Detect Courier
+                setStep(5, 'active');
+                const detectedCourier = detectCourier(ocrText);
+                extractedData.courier = detectedCourier;
+                setStep(5, 'complete');
+
+                // Step 6: Parse Tracking Number
+                setStep(6, 'active');
+                const trackingNumber = parseTrackingNumber();
+                setStep(6, 'complete');
+
+                if (!trackingNumber) {
+                    showWarning('Could not extract tracking number. Please verify the image quality and ensure barcode/text is visible.');
+                    loadingSection.style.display = 'none';
+                    return;
+                }
+
+                extractedData.docketNumber = trackingNumber;
+
+                displayResults();
+
+                loadingSection.style.display = 'none';
+                resultsSection.style.display = 'block';
+                showSuccess('Tracking details extracted successfully!');
+
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        async function detectBarcodeZXing(file) {
+            try {
+                const codeReader = new ZXing.BrowserMultiFormatReader();
+                const imageUrl = URL.createObjectURL(file);
+
+                const result = await codeReader.decodeFromImageUrl(imageUrl);
+                URL.revokeObjectURL(imageUrl);
+
+                if (result && result.text) {
+                    console.log('ZXing detected:', result.text);
+                    return result.text;
+                }
+            } catch (error) {
+                console.log('ZXing failed:', error.message);
+            }
+            return null;
+        }
+
+        async function detectBarcodeQuagga(file) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        Quagga.decodeSingle({
+                            src: e.target.result,
+                            numOfWorkers: 0,
+                            locate: true,
+                            decoder: {
+                                readers: ['code_128_reader', 'ean_reader', 'ean_8_reader', 
+                                         'code_39_reader', 'upc_reader', 'upc_e_reader',
+                                         'i2of5_reader', 'codabar_reader']
+                            }
+                        }, (result) => {
+                            if (result && result.codeResult) {
+                                console.log('Quagga2 detected:', result.codeResult.code);
+                                resolve(result.codeResult.code);
+                            } else {
+                                console.log('Quagga2 failed');
+                                resolve(null);
+                            }
+                        });
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function extractTextOCR(file) {
+            const worker = await Tesseract.createWorker('eng');
+            const { data: { text } } = await worker.recognize(file);
+            await worker.terminate();
+            console.log('OCR Text:', text);
+            return text;
+        }
+
+        function parseTrackingNumber() {
+            // Priority 1: Use barcode results
+            if (extractedData.barcodes.length > 0) {
+                for (const barcode of extractedData.barcodes) {
+                    const cleaned = cleanBarcodeData(barcode.code, extractedData.courier);
+                    if (cleaned && cleaned.length >= 8) {
+                        extractedData.method = barcode.method + ' Barcode';
+                        return cleaned;
+                    }
+                }
+            }
+
+            // Priority 2: Extract from OCR text using patterns
+            const courier = courierDatabase[extractedData.courier];
+            if (courier && courier.numberPattern) {
+                const matches = extractedData.rawText.match(courier.numberPattern);
+                if (matches && matches.length > 0) {
+                    extractedData.method = 'OCR Pattern Match';
+                    return matches[0].trim();
+                }
+            }
+
+            // Priority 3: Generic extraction
+            const genericPatterns = [
+                /(?:AWB|Docket|Tracking|Consignment)\s*[:#]?\s*([A-Z0-9]{8,20})/gi,
+                /\b[A-Z]{2}\d{9}[A-Z]{2}\b/g,  // India Post format
+                /\b\d{12,16}\b/g,  // Generic numeric
+                /\b[A-Z0-9]{10,20}\b/g  // Generic alphanumeric
+            ];
+
+            for (const pattern of genericPatterns) {
+                const matches = extractedData.rawText.match(pattern);
+                if (matches && matches.length > 0) {
+                    extractedData.method = 'OCR Generic Pattern';
+                    // Extract just the tracking number if it's after a keyword
+                    const match = matches[0];
+                    const parts = match.split(/[:#\s]/);
+                    return parts[parts.length - 1].trim();
+                }
+            }
+
+            return null;
+        }
+
+        function cleanBarcodeData(barcode, courierKey) {
+            const courier = courierDatabase[courierKey];
+
+            // Handle FedEx format (extract last 12 digits)
+            if (courierKey === 'fedex' && barcode.length > 15) {
+                return barcode.slice(-12);
+            }
+
+            // Handle USPS format (extract tracking number after prefix)
+            if (courierKey === 'usps' && barcode.length > 22) {
+                if (barcode.startsWith('42') || barcode.startsWith('92')) {
+                    return barcode.substring(2, 24);
+                }
+            }
+
+            // Remove common prefixes
+            if (courier && courier.barcodePrefix) {
+                for (const prefix of courier.barcodePrefix) {
+                    if (barcode.startsWith(prefix)) {
+                        const cleaned = barcode.substring(prefix.length);
+                        if (cleaned.length >= 10 && cleaned.length <= 22) {
+                            return cleaned;
+                        }
+                    }
+                }
+            }
+
+            return barcode;
+        }
+
+        function detectCourier(text) {
+            const lowerText = text.toLowerCase();
+
+            for (const [key, courier] of Object.entries(courierDatabase)) {
+                for (const pattern of courier.patterns) {
+                    if (lowerText.includes(pattern.toLowerCase())) {
+                        console.log('Detected courier:', courier.name);
+                        return key;
+                    }
+                }
+            }
+
+            return 'bluedart';
+        }
+
+        function displayResults() {
+            const courier = courierDatabase[extractedData.courier];
+            const trackingUrl = courier.trackingUrl + extractedData.docketNumber;
+
+            docketNumberEl.textContent = extractedData.docketNumber;
+            detectedCourierEl.textContent = courier.name;
+            trackingUrlEl.textContent = trackingUrl;
+            detectionMethodEl.textContent = extractedData.method;
+
+            courierDropdown.value = extractedData.courier;
+
+            // Display debug info
+            let debugHtml = '<strong>Barcodes Found:</strong><br>';
+            if (extractedData.barcodes.length > 0) {
+                extractedData.barcodes.forEach(b => {
+                    debugHtml += `${b.method}: ${b.code}<br>`;
+                });
+            } else {
+                debugHtml += 'None<br>';
+            }
+            debugHtml += '<br><strong>OCR Text (first 300 chars):</strong><br>';
+            debugHtml += extractedData.rawText.substring(0, 300).replace(/\n/g, '<br>');
+            debugContent.innerHTML = debugHtml;
+
+            updateMessage();
+        }
+
+        function updateMessage() {
+            const selectedCourier = courierDropdown.value;
+            const courier = courierDatabase[selectedCourier];
+            const trackingUrl = courier.trackingUrl + extractedData.docketNumber;
+
+            const message = `Hello, we have dispatched your artwork. Please track the shipment at ${trackingUrl} using docket number ${extractedData.docketNumber}.`;
+
+            generatedMessageEl.textContent = message;
+            detectedCourierEl.textContent = courier.name;
+            trackingUrlEl.textContent = trackingUrl;
+        }
+
+        function copyMessage() {
+            const message = generatedMessageEl.textContent;
+            navigator.clipboard.writeText(message).then(() => {
+                showSuccess('Message copied to clipboard!');
+                copyBtn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    copyBtn.textContent = '📋 Copy Message';
+                }, 2000);
+            }).catch(() => {
+                showError('Failed to copy message');
+            });
+        }
+
+        function resetApp() {
+            fileInput.value = '';
+            previewSection.style.display = 'none';
+            resultsSection.style.display = 'none';
+            loadingSection.style.display = 'none';
+            hideAlerts();
+            extractedData = {
+                docketNumber: '',
+                courier: 'bluedart',
+                rawText: '',
+                barcodes: [],
+                method: ''
+            };
+        }
+
+        function showSuccess(message) {
+            successAlert.textContent = message;
+            successAlert.style.display = 'block';
+            setTimeout(() => successAlert.style.display = 'none', 5000);
+        }
+
+        function showError(message) {
+            errorAlert.textContent = message;
+            errorAlert.style.display = 'block';
+        }
+
+        function showWarning(message) {
+            warningAlert.textContent = message;
+            warningAlert.style.display = 'block';
+        }
+
+        function hideAlerts() {
+            successAlert.style.display = 'none';
+            errorAlert.style.display = 'none';
+            warningAlert.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
